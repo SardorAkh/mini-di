@@ -1,0 +1,25 @@
+# Cocos Creator
+library/
+temp/
+local/
+build/
+profiles/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Dependencies (not used, but just in case)
+node_modules/
+
+# Compiled output
+*.js
+*.js.map
+*.d.ts
+!*.meta
