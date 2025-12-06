@@ -5,28 +5,37 @@ Optimized for Playable Ads. No reflect-metadata required.
 
 ## Installation
 
-### Option 1: Git Submodule (recommended)
+### Git Submodule (recommended)
 
 ```bash
 cd your-cocos-project/assets/scripts
-git submodule add https://github.com/YOUR_USERNAME/mini-di.git
+git submodule add https://github.com/SardorAkh/mini-di.git
 ```
 
-Update:
-```bash
-git submodule update --remote mini-di
-```
-
-### Option 2: Clone
+### Clone or Download
 
 ```bash
 cd your-cocos-project/assets/scripts
-git clone https://github.com/YOUR_USERNAME/mini-di.git
+git clone https://github.com/SardorAkh/mini-di.git
 ```
 
-### Option 3: Download
+## Structure
 
-Download and extract to `assets/scripts/mini-di/`
+```
+mini-di/
+├── index.ts           # Main exports
+├── Types.ts           # Types & interfaces
+├── Logger.ts          # Logging utility
+├── Decorators.ts      # @Injectable, @NeedInject, @InjectProperty
+├── Container.ts       # DI container
+├── ContainerBuilder.ts
+├── cocos/
+│   ├── index.ts
+│   ├── CocosExtensions.ts
+│   ├── LifetimeScope.ts
+│   └── TickManager.ts
+└── tests/             # Unit tests
+```
 
 ## Quick Start
 
@@ -43,18 +52,12 @@ export class AudioService implements IInitializable {
         console.log('AudioService ready');
     }
 
-    play(sound: string): void {
-        // ...
-    }
+    play(sound: string): void { }
 }
 
 @Injectable([AudioService])
 export class GameService {
     constructor(private audio: AudioService) {}
-
-    startGame(): void {
-        this.audio.play('start');
-    }
 }
 ```
 
@@ -63,7 +66,6 @@ export class GameService {
 ```typescript
 import { _decorator } from 'cc';
 import { LifetimeScope, ContainerBuilder } from './mini-di';
-import { AudioService, GameService } from './services';
 
 const { ccclass } = _decorator;
 
@@ -81,7 +83,6 @@ export class GameLifetimeScope extends LifetimeScope {
 ```typescript
 import { _decorator, Component } from 'cc';
 import { NeedInject, InjectProperty } from './mini-di';
-import { GameService } from './services';
 
 @NeedInject()
 @ccclass('PlayerController')
@@ -90,14 +91,38 @@ export class PlayerController extends Component {
     private gameService!: GameService;
 
     start(): void {
+        // Dependencies already injected
         this.gameService.startGame();
     }
 }
 ```
 
+## ⚠️ Important: Registration vs Injection
+
+**DO NOT register Cocos Components in the container!**
+
+| Type | Register? | How |
+|------|-----------|-----|
+| `class MyService` | ✅ Yes | `builder.registerSingleton(MyService)` |
+| `class MyCtrl extends Component` | ❌ No | `@NeedInject()` + `@InjectProperty()` |
+| Existing instance | ✅ Yes | `builder.registerInstance(Token, instance)` |
+
+```typescript
+// ✅ Correct
+protected configure(builder: ContainerBuilder): void {
+    builder.registerSingleton(GameFlowService);
+    builder.registerInstance(GameProvider, this.gameProvider);
+}
+
+// ❌ Wrong - don't register Components!
+protected configure(builder: ContainerBuilder): void {
+    builder.registerSingleton(GameFlowController); // NO!
+}
+```
+
 ## Lifecycle Interfaces
 
-Use Symbol markers to avoid conflicts with Cocos Component methods:
+Use Symbol markers (required for detection):
 
 | Interface | Marker | Method |
 |-----------|--------|--------|
@@ -109,41 +134,25 @@ Use Symbol markers to avoid conflicts with Cocos Component methods:
 | IDisposable | DISPOSABLE | onDispose() |
 
 ```typescript
-import { 
-    Injectable, 
-    ITickable, TICKABLE,
-    IDisposable, DISPOSABLE 
-} from './mini-di';
-
 @Injectable([])
-export class TimerService implements ITickable, IDisposable {
-    [TICKABLE] = true as const;
-    [DISPOSABLE] = true as const;
+class TimerService implements ITickable, IDisposable {
+    [TICKABLE] = true as const;     // Required!
+    [DISPOSABLE] = true as const;   // Required!
 
-    private elapsed = 0;
-
-    onTick(dt: number): void {
-        this.elapsed += dt;
-    }
-
-    onDispose(): void {
-        this.elapsed = 0;
-    }
+    onTick(dt: number): void { }
+    onDispose(): void { }
 }
 ```
 
 ## Logging
 
-### Inspector Toggle
-
-LifetimeScope has `enableLogging` checkbox (default: true).
-
-### Programmatic Control
-
 ```typescript
 import { Logger } from './mini-di';
 
-Logger.enabled = false;  // Disable for production
+// Disable for production
+Logger.enabled = false;
+
+// Or use LifetimeScope.enableLogging checkbox in Inspector
 ```
 
 ### Call Tracking
@@ -153,48 +162,10 @@ Detects duplicate/recursive calls:
 ```
 [MiniDI] LifetimeScope.onLoad [call #1]
 [MiniDI] AudioService.onInitialize [call #1]
-[MiniDI] ⚠️ LifetimeScope.onLoad called 2 times!  // Warning if called twice
+[MiniDI] ⚠️ LifetimeScope.onLoad called 2 times!
 ```
 
-### Call Statistics
-
-Printed on `onDestroy()`:
-
-```
-[MiniDI] === Call Statistics ===
-[MiniDI]   LifetimeScope.onLoad: 1 ✓
-[MiniDI]   LifetimeScope.start: 1 ✓
-[MiniDI]   AudioService.onInitialize: 1 ✓
-```
-
-## API Reference
-
-### Container
-
-```typescript
-container.register(Token, { lifetime, useClass, useFactory, useValue })
-container.registerSingleton(Token, ImplClass?)
-container.registerTransient(Token, ImplClass?)
-container.registerInstance(Token, instance)
-container.registerFactory(Token, factory, lifetime?)
-
-container.resolve(Token)        // Throws if not found
-container.tryResolve(Token)     // Returns null if not found
-container.isRegistered(Token)
-
-// Cocos Extensions
-container.injectComponent(component)
-container.injectNode(node)
-container.instantiate(prefab, parent?)
-container.instantiateAndGet(prefab, ComponentType, parent?)
-
-// Lifecycle
-container.initializeAll()
-container.startAll()
-container.disposeAll()
-```
-
-### LifetimeScope (Inspector)
+## LifetimeScope Inspector Options
 
 | Property | Default | Description |
 |----------|---------|-------------|
@@ -204,29 +175,11 @@ container.disposeAll()
 | autoStart | true | Call onContainerStart() |
 | enableTickManager | false | Enable ITickable support |
 
-### Decorators
+## Running Tests
 
-```typescript
-@Injectable([Dep1, Dep2])   // Constructor injection
-@NeedInject()               // Mark component for injection
-@InjectProperty(Token)      // Property injection
-```
-
-## File Structure
-
-```
-mini-di/
-├── index.ts           # Main exports
-├── Types.ts           # Types & interfaces
-├── Logger.ts          # Logging utility
-├── Decorators.ts      # @Injectable, @NeedInject, @InjectProperty
-├── Container.ts       # DI container
-├── ContainerBuilder.ts
-└── cocos/
-    ├── index.ts
-    ├── CocosExtensions.ts  # Container extensions for Cocos
-    ├── LifetimeScope.ts    # Scene-level DI component
-    └── TickManager.ts      # Update loop management
+```bash
+cd mini-di
+npx ts-node tests/run.ts
 ```
 
 ## License
