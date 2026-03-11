@@ -128,6 +128,7 @@ export class LifetimeScope extends Component {
 
         this._container = builder.build();
         this._container.registerInstance(Container, this._container);
+        this._container.resolveAll();
 
         Logger.log('Container built');
     }

@@ -43,7 +43,7 @@ export const DISPOSABLE = Symbol.for('MiniDI:Disposable');
 
 export interface IInitializable {
     [INITIALIZABLE]: true;
-    onInitialize(): void | Promise<void>;
+    onInitialize(): void;
 }
 
 export interface IStartable {

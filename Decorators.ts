@@ -29,16 +29,16 @@ export function InjectProperty(token: Token): PropertyDecorator {
     return function (target: object, propertyKey: string | symbol): void {
         const ctor = target.constructor as Record<string, any>;
 
-        if (!ctor[META_INJECT_PROPERTIES]) {
-            ctor[META_INJECT_PROPERTIES] = [];
+        if (!Object.prototype.hasOwnProperty.call(ctor, META_INJECT_PROPERTIES)) {
+            ctor[META_INJECT_PROPERTIES] = ctor[META_INJECT_PROPERTIES]
+                ? [...ctor[META_INJECT_PROPERTIES]]
+                : [];
         }
 
-        const meta: PropertyInjectionMeta = {
+        ctor[META_INJECT_PROPERTIES].push({
             propertyKey: String(propertyKey),
-            token: token
-        };
-
-        ctor[META_INJECT_PROPERTIES].push(meta);
+            token
+        });
     };
 }
 

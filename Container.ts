@@ -49,6 +49,11 @@ export class Container implements IResolver {
         }
 
         const targetClass = options.useClass ?? (token as Constructor<T>);
+
+        if (typeof targetClass !== 'function') {
+            throw new Error(`[MiniDI] Cannot register ${name}: provide useClass, useFactory, or useValue`);
+        }
+
         const dependencies = getDependencies(targetClass);
 
         this.registrations.set(token, {
@@ -148,19 +153,20 @@ export class Container implements IResolver {
 
     getAllSingletons(): any[] {
         const singletons: any[] = [];
-
-        for (const [token, registration] of this.registrations) {
-            if (registration.lifetime === Lifetime.Singleton) {
-                if (!registration.instance) {
-                    this.resolve(token);
-                }
-                if (registration.instance) {
-                    singletons.push(registration.instance);
-                }
+        for (const [, registration] of this.registrations) {
+            if (registration.lifetime === Lifetime.Singleton && registration.instance !== undefined) {
+                singletons.push(registration.instance);
             }
         }
-
         return singletons;
+    }
+
+    resolveAll(): void {
+        for (const [token, registration] of this.registrations) {
+            if (registration.lifetime === Lifetime.Singleton && registration.instance === undefined) {
+                this.resolve(token);
+            }
+        }
     }
 
     initializeAll(): void {

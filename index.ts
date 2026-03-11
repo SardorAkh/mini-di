@@ -1,6 +1,6 @@
 /**
  * MiniDI - Lightweight DI Container for Cocos Creator
- * 
+ *
  * Inspired by VContainer and Zenject, optimized for Playable Ads.
  * No reflect-metadata required.
  */
