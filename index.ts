@@ -46,7 +46,7 @@ export {
     getInjectProperties
 } from './Decorators';
 
-export { Logger } from './Logger';
+export { Logger, LogLevel } from './Logger';
 export { Container } from './Container';
 export { ContainerBuilder, createContainer } from './ContainerBuilder';
 

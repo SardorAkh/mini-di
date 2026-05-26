@@ -16,7 +16,7 @@ const { ccclass, property } = _decorator;
 @ccclass('LifetimeScope')
 export class LifetimeScope extends Component {
     @property({ tooltip: 'Enable debug logging' })
-    enableLogging: boolean = true;
+    enableLogging: boolean = false;
 
     @property({ tooltip: 'Auto inject @NeedInject components in scene' })
     autoInjectScene: boolean = true;
